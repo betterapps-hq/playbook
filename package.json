@@ -4,9 +4,18 @@
   "private": true,
   "packageManager": "pnpm@12.10.1",
   "type": "module",
-  "engines": { "node": "^24.20.0 || >=26.0.0" },
-  "bin": { "playbook-sync": "scripts/sync.mjs" },
-  "files": [".rulesync/rules", "best-practices", "scripts/sync-docs.mjs", "scripts/sync.mjs"],
+  "engines": {
+    "node": "^24.20.0 || >=26.0.0"
+  },
+  "bin": {
+    "playbook-sync": "scripts/sync.mjs"
+  },
+  "files": [
+    ".rulesync/rules",
+    "best-practices",
+    "scripts/sync-docs.mjs",
+    "scripts/sync.mjs"
+  ],
   "scripts": {
     "skills:add": "skills add",
     "skills:update": "skills update -p",
@@ -17,6 +26,10 @@
     "test": "node --test",
     "verify": "node --test && rulesync generate --check"
   },
-  "dependencies": { "rulesync": "43.5.0" },
-  "devDependencies": { "skills": "1.7.6" }
+  "dependencies": {
+    "rulesync": "43.5.0"
+  },
+  "devDependencies": {
+    "skills": "1.7.6"
+  }
 }
