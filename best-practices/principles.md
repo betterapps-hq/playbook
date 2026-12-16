@@ -75,8 +75,8 @@ change into an open-ended refactor.
 
 Prefer to fix forward. Update the canonical implementation and its callers together. Before proposing backward
 compatibility, identify who depends on the old behavior, how many users or integrations would be affected, and what
-would break. State what is known and where usage is unknown. Consider the app’s release stage and tolerance for
-breaking changes. Get explicit permission before adding a compatibility layer unless the user already requested one.
+would break. State what is known and where usage is unknown. Consider the app’s release stage and tolerance for breaking
+changes. Get explicit permission before adding a compatibility layer unless the user already requested one.
 
 Update `library.ts` in place. A parallel `libraryV2.ts` is a code smell. Use a versioned filename only when the version
 identifies an external contract or a required migration record.
