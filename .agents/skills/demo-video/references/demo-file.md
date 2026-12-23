@@ -33,10 +33,10 @@ out.
 | --------- | ------------------------------------------------------------------------------------------------ |
 | `say`     | The words to speak.                                                                              |
 | `run(t)`  | What happens on screen.                                                                          |
-| `card`    | `{ title, text }`. Covers the screen. Its `run` happens hidden behind it, such as switching user. |
+| `card`    | `{ title, text }`. Covers the screen. Its `run` happens hidden behind it, and the card stays until that's done. |
 | `image`   | A picture file to fill the screen, relative to the demo file.                                    |
 | `caption` | Words to show in place of `say`. `""` shows none. Cards and pictures show none by default.       |
-| `before(t)` | Steps to do first, cut out of the video.                                                       |
+| `before(t)` | Steps to do first, cut out of the video. Use it for anything slow, such as signing in as someone else. |
 | `seconds` | The least time it lasts. For a beat with no words.                                               |
 | `hold`    | Seconds to stay after the words and actions.                                                     |
 | `voice`   | Another voice for this line.                                                                     |

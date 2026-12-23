@@ -9,6 +9,8 @@ export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // How long to wait for the app before giving up. A dev server can be slow the first time it's asked for a page.
 const PATIENCE = 25_000
+// How long a page that has loaded gets to finish its requests. One that keeps asking for news never does.
+const REQUESTS = 4_000
 
 const KEYS = {
   Enter: { keyCode: 13, text: "\r" },
@@ -121,7 +123,8 @@ export async function launch(exe, { width, height, scale, colorScheme }) {
 
 async function openPage(socket, { width, height, colorScheme }) {
   const pending = new Map()
-  const loading = new Set()
+  // The requests under way, each with the page that made it.
+  const loading = new Map()
   const listeners = new Map()
   let nextId = 0
   // A document that just loaded isn't ready to be clicked until its scripts have arrived.
@@ -155,9 +158,15 @@ async function openPage(socket, { width, height, colorScheme }) {
     loading.delete(requestId)
     quietSince = Date.now()
   }
-  on("Network.requestWillBeSent", ({ requestId, type }) => {
+  on("Network.requestWillBeSent", ({ requestId, loaderId, type }) => {
     if (type !== "EventSource" && type !== "WebSocket" && type !== "Ping") {
-      loading.add(requestId)
+      loading.set(requestId, loaderId)
+    }
+  })
+  on("Network.responseReceived", ({ requestId, response }) => {
+    // A live connection stays open for as long as the page does.
+    if (response.mimeType === "text/event-stream") {
+      finished({ requestId })
     }
   })
   on("Network.loadingFinished", finished)
@@ -166,6 +175,12 @@ async function openPage(socket, { width, height, colorScheme }) {
     if (!frame.parentId) {
       fresh = true
       quietSince = Date.now()
+      // The browser never says what became of the last page's requests.
+      for (const [requestId, loaderId] of loading) {
+        if (loaderId !== frame.loaderId) {
+          loading.delete(requestId)
+        }
+      }
     }
   })
   on("Page.javascriptDialogOpening", ({ message }) => {
@@ -205,9 +220,12 @@ async function openPage(socket, { width, height, colorScheme }) {
   /** Waits until a page that just opened has loaded and its requests have gone quiet. */
   async function settle() {
     const from = Date.now()
+    let loadedAt
     while (fresh && Date.now() - from < PATIENCE) {
       const loaded = await attempt("return document.readyState === 'complete' && !!window.__demo")
-      if (loaded && loading.size === 0 && Date.now() - quietSince > 400) {
+      loadedAt = loaded ? (loadedAt ?? Date.now()) : undefined
+      const isQuiet = loading.size === 0 && Date.now() - quietSince > 400
+      if (loaded && (isQuiet || Date.now() - loadedAt > REQUESTS)) {
         fresh = false
       } else {
         await sleep(100)
@@ -243,15 +261,20 @@ export function actions(page, { url, rehearsal, heard }) {
     return new Error(`${problem}\nThe page is ${await attempt("return location.href")} and says:\n${said.slice(0, 1200)}`)
   }
 
+  const look = async (selector, text, forClick) =>
+    attempt(`return __demo.target(${quote(selector)}, ${quote(text)}, ${forClick})`)
+
   /** Waits until something is there, has stopped moving, and can be used. */
   async function locate(selector, text, forClick) {
     await settle()
     const from = Date.now()
     let last
+    let still = 0
     let why = "it isn't on the page"
     while (Date.now() - from < PATIENCE) {
-      const now = await attempt(`return __demo.target(${quote(selector)}, ${quote(text)}, ${forClick})`)
-      if (now?.x !== undefined && last?.x === now.x && last?.y === now.y) {
+      const now = await look(selector, text, forClick)
+      still = now?.x !== undefined && last?.x === now.x && last?.y === now.y ? still + 1 : 0
+      if (still === 2) {
         return now
       }
       why = now?.waiting ?? why
@@ -288,6 +311,14 @@ export function actions(page, { url, rehearsal, heard }) {
     async click(selector, text) {
       await moveTo(selector, text, true)
       await wait(180)
+      // The page may have started moving since, such as gliding to a comment after the click before this one.
+      for (let tries = 0; tries < 5; tries++) {
+        const now = await look(selector, text, true)
+        if (now?.x === at.x && now?.y === at.y) {
+          break
+        }
+        await moveTo(selector, text, true)
+      }
       await attempt("__demo.press()")
       for (const type of ["mousePressed", "mouseReleased"]) {
         await send("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 })

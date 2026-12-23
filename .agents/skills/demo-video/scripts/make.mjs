@@ -373,6 +373,8 @@ async function rehearse(demo, page, out, ffmpeg) {
   const folder = join(out, "rehearsal")
   rmSync(folder, { recursive: true, force: true })
   mkdirSync(folder, { recursive: true })
+  const picture = async () =>
+    Buffer.from((await page.send("Page.captureScreenshot", { format: "jpeg", quality: 85 })).data, "base64")
   let current
   const t = actions(page, { url: demo.url, rehearsal: true, heard: (words) => heardAt(current, words) })
   if (demo.url) {
@@ -386,11 +388,12 @@ async function rehearse(demo, page, out, ffmpeg) {
       await beat.before?.(t)
       await beat.run?.(t)
     } catch (error) {
-      throw new Error(`Beat ${index + 1} (${beat.label}) failed. ${error.message}`)
+      const file = join(folder, `${number}-failed.jpg`)
+      writeFileSync(file, await picture())
+      throw new Error(`Beat ${index + 1} (${beat.label}) failed. ${error.message}\nIt looked like this: ${file}`)
     }
     await sleep(250)
-    const shot = beat.still ?? Buffer.from((await page.send("Page.captureScreenshot", { format: "jpeg", quality: 85 })).data, "base64")
-    writeFileSync(join(folder, `${number}.jpg`), shot)
+    writeFileSync(join(folder, `${number}.jpg`), beat.still ?? (await picture()))
     console.log(`ok  ${number}  ${beat.label}`)
   }
   console.log(`\nEvery beat ran. Look at the pictures in ${folder}`)

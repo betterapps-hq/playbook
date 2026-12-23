@@ -96,8 +96,11 @@ node scripts/make.mjs demo.mjs --rehearse
 ```
 
 It runs every beat fast, without recording, and saves a picture of each. A beat that fails says why and what the page
-said. Reset the sample data between runs. If the app runs on a dev server, open each page once first, because it builds
-them on demand and the first load can take a minute.
+said, and saves how it looked. Reset the sample data between runs.
+
+If the app runs on a dev server, open each page once first, because it builds them on demand and the first load can take
+a minute. When it's still slow, run a production build instead, which also records more smoothly on a busy computer.
+Production builds often limit sign-ins, so leave time between people.
 
 Done when every beat passes and you've looked at every picture: right person, right screen, nothing private, and what the
 line talks about is in view.
