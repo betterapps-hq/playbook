@@ -87,16 +87,28 @@ async function read(file) {
 const wordsIn = (text) => text?.split(/\s+/).filter(Boolean).length ?? 0
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`
 
-function printScript(demo, exact) {
+/** When each beat starts and ends, if nothing on screen takes longer than its line. */
+function expect(demo) {
   let at = 0
-  for (const [index, beat] of demo.beats.entries()) {
-    at = beat.at ?? at
+  const beats = demo.beats.map((beat) => {
+    const from = beat.at ?? at
+    at = from + Math.max(beat.spoken + (beat.say ? LEAD : 0), beat.seconds ?? 0) + (beat.hold ?? demo.hold)
+    return { beat, from }
+  })
+  return { beats, seconds: at }
+}
+
+/** Where each spoken line goes on the voice track. */
+const spokenIn = ({ beats }) => beats.filter(({ beat }) => beat.wav).map(({ beat, from }) => ({ wav: beat.wav, at: from + LEAD }))
+
+function printScript(demo, exact) {
+  const { beats, seconds } = expect(demo)
+  for (const [index, { beat, from }] of beats.entries()) {
     const shows = beat.card ? `[card: ${beat.card.title}]` : beat.image ? "[picture]" : ""
-    console.log(`${String(index + 1).padStart(2)}  ${clock(at)}  ${[shows, beat.say ?? "(no words)"].filter(Boolean).join(" ")}`)
-    at += Math.max(beat.spoken + (beat.say ? LEAD : 0), beat.seconds ?? 0) + (beat.hold ?? demo.hold)
+    console.log(`${String(index + 1).padStart(2)}  ${clock(from)}  ${[shows, beat.say ?? "(no words)"].filter(Boolean).join(" ")}`)
   }
   const words = demo.beats.reduce((sum, { say }) => sum + wordsIn(say), 0)
-  console.log(`\n${words} words, ${exact ? "" : "about "}${clock(at)} if nothing on screen takes longer than its line`)
+  console.log(`\n${words} words, ${exact ? "" : "about "}${clock(seconds)} if nothing on screen takes longer than its line`)
 }
 
 /** Makes every line that isn't there yet. Lines are kept by what they say, so an edit only remakes its own. */
@@ -164,13 +176,8 @@ async function main(demoFile) {
   }
   if (flags.voice) {
     printScript(demo, true)
-    let at = 0
-    const lines = demo.beats.filter(({ wav }) => wav).map(({ wav, spoken }) => {
-      const line = { wav, at }
-      at += spoken + demo.hold
-      return line
-    })
-    writeVoice(join(out, "voiceover.wav"), lines, at)
+    const timed = demo.recording ? place(demo, ffmpeg) : expect(demo)
+    writeVoice(join(out, "voiceover.wav"), spokenIn(timed), timed.seconds)
     console.log(`Listen: ${join(out, "voiceover.wav")}`)
     return
   }
@@ -215,7 +222,7 @@ async function main(demoFile) {
 
   const title = (demo.title ?? "demo").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "")
   const file = join(out, `${title}.mp4`)
-  const lines = take.beats.filter(({ beat }) => beat.wav).map(({ beat, from }) => ({ wav: beat.wav, at: from + LEAD }))
+  const lines = spokenIn(take)
   const voice = lines.length > 0 ? join(out, "voiceover.wav") : undefined
   if (voice) {
     writeVoice(voice, lines, take.seconds)
