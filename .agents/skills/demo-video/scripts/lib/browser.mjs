@@ -328,12 +328,10 @@ export function actions(page, { url, rehearsal, heard }) {
     /** Types into whatever has focus. `replace` clears what's there first. */
     async type(text, { replace = false } = {}) {
       if (replace) {
-        // A formatted text editor has no select() of its own.
-        await js(`(() => {
-          const field = document.activeElement
-          if (field.isContentEditable) getSelection().selectAllChildren(field)
-          else field.select?.()
-        })()`)
+        // Select all, as a person would, works in plain fields and formatted text editors alike.
+        const all = { key: "a", code: "KeyA", windowsVirtualKeyCode: 65, modifiers: process.platform === "darwin" ? 4 : 2 }
+        await send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...all, commands: ["selectAll"] })
+        await send("Input.dispatchKeyEvent", { type: "keyUp", ...all })
         await t.key("Backspace")
       }
       await attempt("__demo.hide()")

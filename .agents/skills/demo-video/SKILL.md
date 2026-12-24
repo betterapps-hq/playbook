@@ -124,6 +124,10 @@ It takes the length of the video plus a minute or so, so run it in the backgroun
 only makes lines that changed. Everything lands in `demo-output` beside the demo file, or in `--out <folder>`: the
 `.mp4`, an `.srt` of the captions, the voiceover alone, and `check.jpg`.
 
+**Never commit the video**, or the voiceover and pictures made with it. They're large, and git keeps every version. A new
+output folder ignores itself. If you use one that already exists inside a repository, check that git ignores what lands in
+it.
+
 Use Heart, `af_heart`, unless they ask for another voice. To let someone choose, or to hear the lines before recording,
 `--voice` makes only the voiceover.
 

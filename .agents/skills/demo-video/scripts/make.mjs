@@ -169,7 +169,10 @@ async function main(demoFile) {
   if (gaps.length > 0) {
     throw new Error(`This computer is missing:\n${gaps.map(({ what, guide }) => `- ${what}. Follow ${guide}`).join("\n")}`)
   }
-  mkdirSync(out, { recursive: true })
+  // Videos don't belong in git, so a folder made here ignores itself. One that was already there may hold other things.
+  if (mkdirSync(out, { recursive: true })) {
+    writeFileSync(join(out, ".gitignore"), "*\n")
+  }
   const ffmpeg = findFfmpeg()
 
   if (speaks && !flags.rehearse) {
