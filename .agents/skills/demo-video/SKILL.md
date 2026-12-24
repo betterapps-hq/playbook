@@ -11,15 +11,22 @@ description:
 A demo is a short story about one person getting one thing done. Work out the story first, because a clear recording of a
 muddled story is still confusing.
 
+**Keep going until you can hand over the finished video.** Every request ends with the video itself and how long it took
+to make. Don't stop for approval of the brief, the outline or the script: the video is what the person can judge, and
+changing a line afterwards only means running it again. Stop only to install or download something, or for an answer you
+can't work out and can't record without.
+
+Note the time before you do anything else, such as with `date`, so you can say how long it took.
+
 You write one **demo file**: a list of **beats**, each a spoken line with what happens on screen while it's said. The
 scripts here make the voice, play the beats in a real browser, and hold each one until its line is finished. So there's
 no timing to work out, and changing a line means running it again.
 
 Run the scripts from this skill's folder, or give their full paths. They need nothing from npm.
 
-## 1. Agree on the brief
+## 1. Work out the brief
 
-Work these out from the conversation and the project, and ask only about what you can't:
+Work these out from the conversation and the project, and make a sensible choice where they don't say:
 
 - **Who's watching**, and what they already know.
 - **The one thing** they should be able to say afterwards.
@@ -86,8 +93,8 @@ version control unless they want it there. Check the length with:
 node scripts/make.mjs demo.mjs --script
 ```
 
-Show the person the outline and the script together, with the running time, and **wait for their yes**. A line costs
-nothing to change now and a whole new take later. Skip this only if they've asked you to go straight to the video.
+Read it through once more as the person watching, then carry on to the rehearsal. Pause here to show the script only if
+they asked to see it first.
 
 ## 5. Rehearse
 
@@ -120,7 +127,7 @@ only makes lines that changed. Everything lands in `demo-output` beside the demo
 Use Heart, `af_heart`, unless they ask for another voice. To let someone choose, or to hear the lines before recording,
 `--voice` makes only the voiceover.
 
-## 7. Check it before you share it
+## 7. Check it, then hand it over
 
 - Look at `check.jpg`, which has a picture from the end of each beat. Look for a wrong screen, a cut-off caption, a blank
   page, a mostly empty frame, or a beat that ends before its result appears.
@@ -130,5 +137,10 @@ Use Heart, `af_heart`, unless they ask for another voice. To let someone choose,
 - You can't hear it. Ask the person to listen for odd pronunciations, and fix those by respelling the word in `say` and
   keeping the right spelling in `caption`.
 
-Send the video with one line on what it shows, and say what you haven't checked, including how it sounds. Then put the
-sample data back, and stop any server you started.
+Put the sample data back, and stop any server you started. Then finish with:
+
+- **The video itself**, as a file they can play, with a way to send files if you have one, or else its full path.
+- **How long it took to make**, from their request to now, and how much of that was the recording, which `Took` gives.
+  Leave out time spent waiting for them.
+- One line on what it shows, and any choice you made for them, such as who it's for.
+- What you haven't checked, including how it sounds, and that any line can be changed.

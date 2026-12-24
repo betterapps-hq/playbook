@@ -33,6 +33,7 @@ const LEAD = 0.25
 const SETTLE = 0.5
 // How fast Heart talks, for a guess at the length before there's a voice.
 const WORDS_PER_SECOND = 3.1
+const STARTED = Date.now()
 
 /** Reads a demo file, fills in what it leaves out, and refuses one that can't work. */
 async function read(file) {
@@ -405,7 +406,9 @@ function report(ffmpeg, file, sheet, take) {
     const note = quiet > 2.5 ? `  <- ${quiet.toFixed(1)}s with no words after the line` : ""
     console.log(`${String(index + 1).padStart(2)}  ${clock(from)} to ${clock(to)}  ${beat.label}${note}`)
   }
-  console.log(`\nVideo:   ${file}\nSize:    ${size}, ${length}\nSound:   ${mean ? `${mean} dB on average, ${peak} dB at most` : "none"}\nLook at: ${sheet}`)
+  const took = Math.round((Date.now() - STARTED) / 1000)
+  console.log(`\nVideo:   ${file}\nSize:    ${size}, ${length}\nSound:   ${mean ? `${mean} dB on average, ${peak} dB at most` : "none"}`)
+  console.log(`Took:    ${Math.floor(took / 60)} min ${took % 60} s to make the voice, record and build\nLook at: ${sheet}`)
 }
 
 const demoFile = resolve(positionals[0] ?? "")
