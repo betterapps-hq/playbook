@@ -35,8 +35,12 @@
   }
 
   const hasKey = (el, start) => Object.keys(el).some((key) => key.startsWith(start))
-  /** Whether React runs this page but hasn't taken this element over yet, so a click would do nothing. */
+  /**
+   * Whether React runs this page but hasn't taken this element over yet, so a click would do nothing. It never takes
+   * over what a formatted text editor makes, which is ready once it can be edited.
+   */
   const waitsForReact = (el) =>
+    !el.isContentEditable &&
     [document, document.body, ...document.body.children].some((root) => hasKey(root, "__reactContainer$")) &&
     !hasKey(el, "__reactProps$")
 
@@ -78,8 +82,8 @@
     if (!el) {
       return { waiting: "it isn't on the page" }
     }
-    if (waitsForReact(el)) {
-      return { waiting: "React hasn't taken it over", soft: true }
+    if (forClick && waitsForReact(el)) {
+      return { waiting: "React hasn't taken it over" }
     }
     const { x, y } = middle(el)
     if ((y < 60 || y > innerHeight - 60 || x < 0 || x > innerWidth) && scroll(el)) {
