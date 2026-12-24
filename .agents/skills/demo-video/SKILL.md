@@ -137,9 +137,17 @@ Use Heart, `af_heart`, unless they ask for another voice. To let someone choose,
 - You can't hear it. Ask the person to listen for odd pronunciations, and fix those by respelling the word in `say` and
   keeping the right spelling in `caption`.
 
-Put the sample data back, and stop any server you started. Then finish with:
+Put the sample data back, and stop any server you started for the app.
 
-- **The video itself**, as a file they can play, with a way to send files if you have one, or else its full path.
+Then get the video in front of them. A tool that says it sent a file doesn't tell you that they can see it, so don't rely
+on that alone:
+
+- Copy it to a folder they know, such as Videos or Movies, without replacing a file that's already there.
+- If you can also show it, as an attachment or on a page beside the conversation, do. Check that it plays there.
+
+Finish with a message that has:
+
+- **The video itself**: its full path, and where it's showing if it is. This comes first, even if you've sent it already.
 - **How long it took to make**, from their request to now, and how much of that was the recording, which `Took` gives.
   Leave out time spent waiting for them.
 - One line on what it shows, and any choice you made for them, such as who it's for.
