@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto"
-import { lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises"
+import { lstat, mkdir, readFile, readdir, unlink, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
@@ -32,10 +32,48 @@ async function collectFiles(root, prefix = "") {
   const files = []
   for (const entry of await readdir(join(root, prefix), { withFileTypes: true })) {
     const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name
+    if (entry.isSymbolicLink()) throw new Error(`Refusing linked path: ${join(root, relativePath)}`)
     if (entry.isDirectory()) files.push(...(await collectFiles(root, relativePath)))
     else if (entry.isFile() && entry.name.endsWith(".md")) files.push(relativePath)
   }
   return files.sort()
+}
+
+/** Playbook owns the Markdown rules. Other Rulesync files, including the docs manifest, stay in place. */
+export async function syncRules({ sourceRoot = packageRoot, targetRoot = process.cwd(), check = false } = {}) {
+  sourceRoot = resolve(sourceRoot)
+  targetRoot = resolve(targetRoot)
+  if (sourceRoot === targetRoot) return
+
+  const folder = ".rulesync/rules"
+  const source = join(sourceRoot, folder)
+  const target = join(targetRoot, folder)
+  const names = await collectFiles(source)
+  if (!names.length) throw new Error("Playbook has no rules to sync.")
+  await rejectLinks(targetRoot, folder)
+  const current = await collectFiles(target).catch((error) => {
+    if (error.code === "ENOENT") return []
+    throw error
+  })
+  const stale = new Set(current)
+  const writes = []
+  for (const name of names) {
+    const exists = stale.delete(name)
+    const desired = await readFile(join(source, name))
+    const existing = exists && await readFile(join(target, name))
+    if (existing && hash(existing) === hash(desired)) continue
+    if (check) throw new Error(`Sync the missing or changed rule ${folder}/${name}.`)
+    writes.push({ name, desired })
+  }
+  for (const name of stale) {
+    if (check) throw new Error(`Sync to remove the stale rule ${folder}/${name}.`)
+    await unlink(join(target, name))
+  }
+  for (const { name, desired } of writes) {
+    const destination = join(target, name)
+    await mkdir(dirname(destination), { recursive: true })
+    await writeFile(destination, desired)
+  }
 }
 
 export async function syncDocs({ sourceRoot = packageRoot, targetRoot = process.cwd(), check = false } = {}) {

@@ -2,8 +2,7 @@
 import { spawnSync } from "node:child_process"
 import { createRequire } from "node:module"
 import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
-import { syncDocs } from "./sync-docs.mjs"
+import { syncDocs, syncRules } from "./sync-docs.mjs"
 
 const flags = process.argv.slice(2)
 if (flags.some((flag) => flag !== "--check")) {
@@ -11,11 +10,12 @@ if (flags.some((flag) => flag !== "--check")) {
   process.exitCode = 1
 } else {
   try {
-    await syncDocs({ check: flags.includes("--check") })
-    const sourceRoot = fileURLToPath(new URL("../.rulesync", import.meta.url))
+    const check = flags.includes("--check")
+    await syncDocs({ check })
+    await syncRules({ check })
     const require = createRequire(import.meta.url)
     const cli = join(dirname(require.resolve("rulesync")), "cli/index.js")
-    const result = spawnSync(process.execPath, [cli, "generate", "--input-roots", sourceRoot, ".rulesync", ...flags], {
+    const result = spawnSync(process.execPath, [cli, "generate", ...flags], {
       stdio: "inherit"
     })
     if (result.error) throw result.error

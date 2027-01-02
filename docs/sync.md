@@ -31,19 +31,13 @@ Copy the configuration from [examples/consumer/rulesync.jsonc](../examples/consu
 root. Merge the entries from [package-scripts.json](../examples/consumer/package-scripts.json) into the existing
 package.json `scripts` object. Do not replace the existing package.json.
 
-The sync command reads Playbook's rules first and the repository's `.rulesync/` rules second. Rulesync merges files by
-name; a local file with the same name replaces the shared rule, so use distinct names to retain both.
+Before syncing, commit or back up any instructions you need to keep. Playbook owns all Markdown files under
+`.rulesync/rules/`. Sync overwrites changed rules and removes rules that no longer exist in Playbook. It preserves
+other files in `.rulesync/`.
 
-Before generating instructions, preserve the repository's existing instructions:
-
-```sh
-pnpm exec rulesync import --targets codexcli --features rules
-```
-
-Use `claudecode` or `copilot` instead when that tool's file is authoritative. Inspect the imported `.rulesync/rules/`
-files before proceeding. Keep project-only instructions there and resolve any conflicting requirements deliberately. A
-fresh repository needs no import. Generation owns the root AGENTS.md, CLAUDE.md, and .github/copilot-instructions.md;
-keep future edits in the source rules.
+`pnpm guidance:sync` fetches the latest Playbook revision, copies the rules into `.rulesync/rules/`, then runs
+Rulesync against that directory. Rulesync generates `AGENTS.md`, `CLAUDE.md` and `.github/copilot-instructions.md`.
+Make shared rule changes in Playbook.
 
 Existing `best-practices/` documents must match Playbook or be reconciled before the first sync. Move project-specific
 documentation to a distinct project-owned path and update local pointers when appropriate. The sync command refuses
@@ -54,7 +48,7 @@ pnpm guidance:sync
 pnpm guidance:check
 ```
 
-Commit the dependency lockfile, configuration, local rule sources, generated instructions, copied best practices, and
+Commit the dependency lockfile, configuration, copied rules, generated instructions, copied best practices, and
 `.rulesync/playbook-docs.json`. The latter records the last copied content so future updates can detect local edits. Do
 not ignore it. Stale documentation files are retained for explicit review and removal.
 
@@ -84,12 +78,12 @@ Keeping it at the root would hide those skills from the CLI's source catalog.
 
 ## Fetch updates
 
-The package-manager lockfile pins the public Playbook Git dependency to a commit. Ordinary installs restore that
-revision. Sync uses the installed copy and does not fetch or silently upgrade it. To fetch shared documentation and
-rules:
+Each sync fetches the latest Playbook revision before copying guidance. If the update fails, the command stops.
+The lockfile records the revision used for that sync. `pnpm guidance:check` compares the installed revision with the
+copied rules, best practices and generated instructions without fetching or writing files.
 
 ```sh
-pnpm guidance:update
+pnpm guidance:sync
 pnpm guidance:check
 ```
 
@@ -107,14 +101,9 @@ Updates can replace local skill edits; maintain intentional adaptations in Playb
 
 ## Tool responsibilities
 
-- Rulesync reads shared and local rule sources and generates tool-native instructions.
-- `playbook-sync` copies Markdown from `best-practices/`, including TODO pages. It validates destinations before writing
-  and refuses linked paths or local differences.
+- `playbook-sync` mirrors Markdown files in `.rulesync/rules/` and copies shared documentation from `best-practices/`.
+  It rejects linked destinations and protects edits to previously copied best practices.
+- Rulesync generates instructions from the copied rules.
 - Vercel's skills CLI owns skill installation, removal, provenance, and updates.
 
-The docs copier uses Node's built-in modules because Rulesync generates agent configuration rather than arbitrary
-documentation destinations. It runs from the installed Playbook package and writes only `best-practices/` and its
-ownership file.
-
-References: [Rulesync input roots](https://github.com/dyoshikawa/rulesync/blob/main/docs/guide/separate-input-root.md)
-and [Vercel skills CLI commands](https://github.com/vercel-labs/skills/blob/main/docs/commands.md).
+See the [Vercel skills CLI commands](https://github.com/vercel-labs/skills/blob/main/docs/commands.md).
